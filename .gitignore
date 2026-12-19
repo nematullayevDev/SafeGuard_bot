@@ -17,3 +17,4 @@ forensics_photos/
 
 # Backup fayllar
 *.db.bak
+venv/

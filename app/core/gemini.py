@@ -12,9 +12,9 @@ async def get_active_model(api_key: str) -> str:
         return ACTIVE_MODEL
 
     candidates = [
-        "gemini-1.5-flash",
-        "gemini-1.5-pro",
-        "gemini-pro"
+        "gemini-3.5-flash-lite",
+        "gemini-3.7-flash",
+        "gemini-2.5-flash"
     ]
     try:
         url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}"
@@ -43,7 +43,7 @@ async def get_active_model(api_key: str) -> str:
 async def call_gemini_api(api_key: str, prompt: str, response_mime_type: str = "text/plain") -> str:
     primary_model = await get_active_model(api_key)
     models_to_try = [primary_model]
-    for m in ["gemini-1.5-flash", "gemini-1.5-pro", "gemini-pro"]:
+    for m in ["gemini-3.5-flash-lite", "gemini-3.7-flash", "gemini-2.5-flash"]:
         if m not in models_to_try:
             models_to_try.append(m)
 
