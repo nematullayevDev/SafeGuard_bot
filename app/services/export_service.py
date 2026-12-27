@@ -22,7 +22,7 @@ from app.models import Group, User, ForensicCase, BotStats
 def _forensic_terms(message_text: str, limit: int = 20) -> list[str]:
     """Extract distinct words from preserved message text; not a guilt finding."""
     import re
-    return list(dict.fromkeys(re.findall(r"[\\w'-]{3,}", message_text or "", flags=re.UNICODE)))[:limit]
+    return list(dict.fromkeys(re.findall(r"[\w'-]{3,}", message_text or "", flags=re.UNICODE)))[:limit]
 
 _FONT_CANDIDATES = (
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
