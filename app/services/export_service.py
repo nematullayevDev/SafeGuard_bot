@@ -1,6 +1,7 @@
 """Generate PDF and DOCX exports for users / groups / banned-site lists."""
 import os
 import tempfile
+import unicodedata
 from datetime import datetime
 from typing import Sequence
 
@@ -17,6 +18,11 @@ from reportlab.platypus import (
 from docx.shared import Inches
 
 from app.models import Group, User, ForensicCase, BotStats
+
+
+def _safe_identity_text(value: str) -> str:
+    """Normalize styled compatibility glyphs without changing original evidence."""
+    return unicodedata.normalize('NFKC', str(value or ''))
 
 
 def _forensic_terms(message_text: str, limit: int = 20) -> list[str]:
@@ -393,8 +399,8 @@ class ExportService:
         ]
 
         user_id = suspect_details.get("user_id")
-        full_name = suspect_details.get("full_name") or "Noma'lum"
-        username = suspect_details.get("username") or ""
+        full_name = _safe_identity_text(suspect_details.get("full_name") or "Noma'lum")
+        username = _safe_identity_text(suspect_details.get("username") or "")
         phone = suspect_details.get("phone") or "ulashilmagan"
         if not full_name.strip() or full_name == ".":
             full_name = f"Gumondor #{user_id}"
