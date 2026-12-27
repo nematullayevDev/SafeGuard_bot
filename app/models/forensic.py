@@ -23,6 +23,7 @@ class ForensicCase:
             "extremism": "Diniy ekstremizm va radikalizm",
             "drugs": "Giyohvand moddalar savdosi targ'iboti",
             "bullying": "Kiberbulling va haqorat",
+            "cybercrime": "Kiberjinoyat / firibgarlik",
             "link": "Xavfli havola (link)",
             "file": "Xavfli fayl/virus",
         }.get(self.violation_type, "Siyosat buzilishi")
