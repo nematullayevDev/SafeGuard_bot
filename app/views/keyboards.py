@@ -355,10 +355,10 @@ def forensics_list_kb(suspects, page: int, has_prev: bool, has_next: bool, categ
 def forensic_detail_kb(user_id: int, page: int, category: str = "all") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text="📄 PDF Tergov Bayonnomasi", callback_data=f"forensic_pdf_{user_id}"),
+            InlineKeyboardButton(text="📄 PDF Tergov Bayonnomasi", callback_data=f"forensic_pdf_{user_id}_c{category}"),
         ],
         [
-            InlineKeyboardButton(text="📝 Word Tergov Bayonnomasi", callback_data=f"forensic_docx_{user_id}"),
+            InlineKeyboardButton(text="📝 Word Tergov Bayonnomasi", callback_data=f"forensic_docx_{user_id}_c{category}"),
         ],
         [
             InlineKeyboardButton(text="🗑 Gumondorni o'chirish", callback_data=f"forensic_del_{user_id}_p{page}_c{category}"),

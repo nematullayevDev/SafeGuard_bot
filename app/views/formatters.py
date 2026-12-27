@@ -1,4 +1,7 @@
 """Pure-function presenters: domain models / data → telegram text."""
+import html
+import re
+import unicodedata
 from typing import Sequence
 
 from app.models import (
@@ -710,54 +713,49 @@ def forensics_list_text(category_label: str, total: int, page_num: int, total_pa
 
 
 def forensic_suspect_detail(suspect_details: dict, cases: Sequence[ForensicCase]) -> str:
-    user_id = suspect_details.get("user_id")
-    full_name = suspect_details.get("full_name") or "Noma'lum"
-    username = suspect_details.get("username") or ""
-    phone = suspect_details.get("phone") or "ulashilmagan"
-    
-    # Clean blank/dot names to avoid empty/dot displays
-    if not full_name.strip() or full_name == ".":
-        full_name = f"Gumondor #{user_id}"
-        
-    username_str = f"@{username}" if username else "mavjud emas"
-    
+    user_id = suspect_details.get('user_id')
+    full_name = suspect_details.get('full_name') or "Noma'lum"
+    username = suspect_details.get('username') or ''
+    phone = suspect_details.get('phone') or 'ulashilmagan'
+    if not full_name.strip() or full_name == '.':
+        full_name = f'Gumondor #{user_id}'
+    esc = lambda value: html.escape(unicodedata.normalize('NFKC', str(value or '')), quote=True)
     header = (
-        f"👤 <b>GUMONDOR PROFILI</b>\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"Gumondor: <b>{full_name}</b>\n"
-        f"Telegram ID: <code>{user_id}</code>\n"
-        f"Username: <b>{username_str}</b>\n"
-        f"Telefon: <b>{phone}</b>\n"
-        f"Jami qonunbuzarliklar soni: <b>{len(cases)} ta</b>\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n\n"
+        '👤 <b>GUMONDOR PROFILI</b>\n'
+        '━━━━━━━━━━━━━━━━━━━━━\n'
+        f'Gumondor: <b>{esc(full_name)}</b>\n'
+        f'Telegram ID: <code>{user_id}</code>\n'
+        f'Username: <b>{("@" + esc(username)) if username else "mavjud emas"}</b>\n'
+        f'Telefon: <b>{esc(phone)}</b>\n'
+        f'Qayd etilgan holatlar: <b>{len(cases)} ta</b>\n'
+        '━━━━━━━━━━━━━━━━━━━━━\n\n'
     )
-    
     body_parts = []
+    all_words = []
     for idx, case in enumerate(cases, 1):
-        if getattr(case, "chat_username", None):
-            group_str = f'<a href="https://t.me/{case.chat_username}">{case.chat_title}</a>'
+        if getattr(case, 'chat_username', None):
+            group_str = f'<a href="https://t.me/{esc(case.chat_username)}">{esc(case.chat_title)}</a>'
         else:
             clean_id = str(case.chat_id)
-            if clean_id.startswith("-100"):
-                clean_id = clean_id[4:]
-            elif clean_id.startswith("-"):
-                clean_id = clean_id[1:]
-            group_str = f'<a href="https://t.me/c/{clean_id}">{case.chat_title}</a>'
-
+            if clean_id.startswith('-100'): clean_id = clean_id[4:]
+            elif clean_id.startswith('-'): clean_id = clean_id[1:]
+            group_str = f'<a href="https://t.me/c/{clean_id}">{esc(case.chat_title)}</a>'
+        words = list(dict.fromkeys(re.findall(r"[\w'-]{3,}", case.message_text or '', flags=re.UNICODE)))[:20]
+        all_words.extend(words)
+        words_text = ', '.join(esc(word) for word in words) or 'Ajratib olinadigan so‘z topilmadi'
         body_parts.append(
-            f"<b>{idx}-Holat (ID: #{case.id})</b>\n"
-            f"📅 Sana: <b>{case.detected_at}</b>\n"
-            f"👥 Guruh: {group_str} (ID: {case.chat_id})\n"
-            f"🚨 Kategoriya: <code>{case.display_violation}</code>\n"
-            f"🔬 Tizim tahlili: <i>{case.reason}</i>\n"
-            f"📝 Dalil matni: <i>\"{case.message_text}\"</i>"
+            f'<b>{idx}-Holat (Dalil ID: #{case.id})</b>\n'
+            f'📅 Sana: <b>{esc(case.detected_at)}</b>\n'
+            f'👥 Guruh: {group_str} (ID: {case.chat_id})\n'
+            f'🚨 Yo‘nalish: <code>{esc(case.display_violation)}</code>\n'
+            f'🔬 Tizim tahlili: <i>{esc(case.reason)}</i>\n'
+            f'📝 Dalil matni: <i>"{esc(case.message_text)}"</i>\n'
+            f'🔎 Ishlatilgan so‘zlar: <code>{words_text}</code>'
         )
-    
-    # We can join with a nice divider
-    body = "\n\n━━━━━━━━━━━━━━━━━━━━━\n\n".join(body_parts)
-    
-    return text
-
+    unique_words = list(dict.fromkeys(all_words))[:60]
+    terms = ', '.join(esc(word) for word in unique_words) or 'Hozircha mavjud emas'
+    body = '\n\n━━━━━━━━━━━━━━━━━━━━━\n\n'.join(body_parts)
+    return header + '<b>📌 DALILLAR VA QAYD ETILGAN HOLATLAR</b>\n\n' + body + '\n\n━━━━━━━━━━━━━━━━━━━━━\n' + '<b>🗣 ISHLATGAN SO‘ZLARI (matndan ajratilgan)</b>\n' + terms
 
 def group_settings_text(chat_title: str, filters: dict, g_settings: dict, lang: str = "uz") -> str:
     active_lbl = {"uz": "Faol", "uz_cyr": "Фаол", "ru": "Активен", "en": "Active"}

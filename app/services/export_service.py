@@ -1,6 +1,7 @@
 """Generate PDF and DOCX exports for users / groups / banned-site lists."""
 import os
 import tempfile
+import unicodedata
 from datetime import datetime
 from typing import Sequence
 
@@ -18,6 +19,16 @@ from docx.shared import Inches
 
 from app.models import Group, User, ForensicCase, BotStats
 
+
+def _safe_identity_text(value: str) -> str:
+    """Normalize styled compatibility glyphs without changing original evidence."""
+    return unicodedata.normalize('NFKC', str(value or ''))
+
+
+def _forensic_terms(message_text: str, limit: int = 20) -> list[str]:
+    """Extract distinct words from preserved message text; not a guilt finding."""
+    import re
+    return list(dict.fromkeys(re.findall(r"[\w'-]{3,}", message_text or "", flags=re.UNICODE)))[:limit]
 
 _FONT_CANDIDATES = (
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -388,17 +399,17 @@ class ExportService:
         ]
 
         user_id = suspect_details.get("user_id")
-        full_name = suspect_details.get("full_name") or "Noma'lum"
-        username = suspect_details.get("username") or ""
+        full_name = _safe_identity_text(suspect_details.get("full_name") or "Noma'lum")
+        username = _safe_identity_text(suspect_details.get("username") or "")
         phone = suspect_details.get("phone") or "ulashilmagan"
         if not full_name.strip() or full_name == ".":
             full_name = f"Gumondor #{user_id}"
 
         details_data = [
-            [Paragraph("<b>Gumondor (Ism):</b>", label_style), Paragraph(full_name, value_style)],
+            [Paragraph("<b>Gumondor (Ism):</b>", label_style), Paragraph(_escape_html(full_name), value_style)],
             [Paragraph("<b>Telegram ID:</b>", label_style), Paragraph(str(user_id), value_style)],
             [Paragraph("<b>Username:</b>", label_style), Paragraph(f"@{username}" if username else "yo'q", value_style)],
-            [Paragraph("<b>Telefon raqam:</b>", label_style), Paragraph(phone, value_style)],
+            [Paragraph("<b>Telefon raqam:</b>", label_style), Paragraph(_escape_html(phone), value_style)],
             [Paragraph("<b>Jami qonunbuzarliklar:</b>", label_style), Paragraph(f"{len(cases)} ta", value_style)],
             [Paragraph("<b>Hujjat shakllantirilgan sana:</b>", label_style), Paragraph(datetime.now().strftime("%d.%m.%Y %H:%M"), value_style)],
         ]
@@ -455,10 +466,10 @@ class ExportService:
             else:
                 group_display = f"{case.chat_title} (ID: {case.chat_id})"
             case_data = [
-                [Paragraph("<b>Sana:</b>", label_style), Paragraph(case.detected_at, value_style)],
-                [Paragraph("<b>Guruh:</b>", label_style), Paragraph(group_display, value_style)],
-                [Paragraph("<b>Kategoriya:</b>", label_style), Paragraph(case.display_violation, value_style)],
-                [Paragraph("<b>Tizim tahlili:</b>", label_style), Paragraph(case.reason, value_style)],
+                [Paragraph("<b>Sana:</b>", label_style), Paragraph(_escape_html(case.detected_at), value_style)],
+                [Paragraph("<b>Guruh:</b>", label_style), Paragraph(_escape_html(group_display), value_style)],
+                [Paragraph("<b>Kategoriya:</b>", label_style), Paragraph(_escape_html(case.display_violation), value_style)],
+                [Paragraph("<b>Tizim tahlili:</b>", label_style), Paragraph(_escape_html(case.reason), value_style)],
             ]
             t_case = Table(case_data, colWidths=[120, 390])
             t_case.setStyle(TableStyle([
@@ -479,6 +490,8 @@ class ExportService:
                 ("BOX", (0, 0), (-1, -1), 1, colors.HexColor("#E2E8F0")),
             ]))
             elements.append(msg_table)
+            terms = ", ".join(_forensic_terms(case.message_text)) or "Ajratib olinadigan so‘z topilmadi"
+            elements.append(Paragraph("<b>Ishlatilgan so‘zlar (matndan ajratilgan):</b> " + _escape_html(terms), text_style))
             elements.append(Spacer(1, 15))
             
             if idx < len(cases):
@@ -489,7 +502,7 @@ class ExportService:
         elements.append(HRFlowable(width="100%", thickness=1, color=colors.grey))
         elements.append(Spacer(1, 10))
         
-        elements.append(Paragraph("<b>Huquqiy Eslatma:</b> <i>Ushbu bayonnoma SafeGuard Bot tizimi tomonidan qayd etilgan raqamli dalillar arxivi bo'lib, tergov va ekspertiza jarayonlarida rasmiy asos bo'lib xizmat qilishi mumkin.</i>", value_style))
+        elements.append(Paragraph("<b>Huquqiy Eslatma:</b> <i>Ushbu hujjat avtomatik qayd etilgan xabarlar arxivi va dastlabki tahlildir; u shaxs aybdorligini yoki jinoyat sodir etilganini mustaqil isbotlamaydi. Asl xabarlar vakolatli mutaxassis tomonidan tekshirilishi lozim.</i>", value_style))
         elements.append(Spacer(1, 35))
         
         sig_data = [
@@ -516,8 +529,8 @@ class ExportService:
         doc.add_paragraph("Sana: " + datetime.now().strftime("%d.%m.%Y %H:%M"))
         
         user_id = suspect_details.get("user_id")
-        full_name = suspect_details.get("full_name") or "Noma'lum"
-        username = suspect_details.get("username") or ""
+        full_name = _safe_identity_text(suspect_details.get("full_name") or "Noma'lum")
+        username = _safe_identity_text(suspect_details.get("username") or "")
         phone = suspect_details.get("phone") or "ulashilmagan"
         if not full_name.strip() or full_name == ".":
             full_name = f"Gumondor #{user_id}"
@@ -569,6 +582,8 @@ class ExportService:
                 doc.add_paragraph(f"Guruh: {case.chat_title} (ID: {case.chat_id})")
             doc.add_paragraph(f"Kategoriya: {case.display_violation}")
             doc.add_paragraph(f"Tizim tahlili: {case.reason}")
+            terms = ", ".join(_forensic_terms(case.message_text)) or "Ajratib olinadigan so‘z topilmadi"
+            doc.add_paragraph("Ishlatilgan so‘zlar (matndan ajratilgan): " + terms)
             
             doc.add_paragraph("Dalil xabar matni:")
             evidence_para = doc.add_paragraph()
@@ -581,7 +596,7 @@ class ExportService:
                 doc.add_paragraph("-" * 40)
         
         doc.add_paragraph("-" * 80)
-        doc.add_paragraph("Huquqiy Eslatma: Ushbu bayonnoma SafeGuard Bot tizimi tomonidan qayd etilgan raqamli dalillar arxivi bo'lib, tergov va ekspertiza jarayonlarida rasmiy asos bo'lib xizmat qilishi mumkin.")
+        doc.add_paragraph("Huquqiy Eslatma: Ushbu hujjat avtomatik qayd etilgan xabarlar arxivi va dastlabki tahlildir; u shaxs aybdorligini yoki jinoyat sodir etilganini mustaqil isbotlamaydi. Asl xabarlar vakolatli mutaxassis tomonidan tekshirilishi lozim.")
         doc.add_paragraph("")
         doc.add_paragraph("Mas'ul ekspert: ________________________ (Imzo)")
         doc.add_paragraph("Departament boshlig'i: ________________________ (Imzo)")
