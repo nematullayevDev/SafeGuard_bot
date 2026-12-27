@@ -1,6 +1,7 @@
 """Pure-function presenters: domain models / data → telegram text."""
 import html
 import re
+import unicodedata
 from typing import Sequence
 
 from app.models import (
@@ -718,7 +719,7 @@ def forensic_suspect_detail(suspect_details: dict, cases: Sequence[ForensicCase]
     phone = suspect_details.get('phone') or 'ulashilmagan'
     if not full_name.strip() or full_name == '.':
         full_name = f'Gumondor #{user_id}'
-    esc = lambda value: html.escape(str(value or ''), quote=True)
+    esc = lambda value: html.escape(unicodedata.normalize('NFKC', str(value or '')), quote=True)
     header = (
         '👤 <b>GUMONDOR PROFILI</b>\n'
         '━━━━━━━━━━━━━━━━━━━━━\n'
