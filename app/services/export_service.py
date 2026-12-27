@@ -19,6 +19,11 @@ from docx.shared import Inches
 from app.models import Group, User, ForensicCase, BotStats
 
 
+def _forensic_terms(message_text: str, limit: int = 20) -> list[str]:
+    """Extract distinct words from preserved message text; not a guilt finding."""
+    import re
+    return list(dict.fromkeys(re.findall(r"[\\w'-]{3,}", message_text or "", flags=re.UNICODE)))[:limit]
+
 _FONT_CANDIDATES = (
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
@@ -395,10 +400,10 @@ class ExportService:
             full_name = f"Gumondor #{user_id}"
 
         details_data = [
-            [Paragraph("<b>Gumondor (Ism):</b>", label_style), Paragraph(full_name, value_style)],
+            [Paragraph("<b>Gumondor (Ism):</b>", label_style), Paragraph(_escape_html(full_name), value_style)],
             [Paragraph("<b>Telegram ID:</b>", label_style), Paragraph(str(user_id), value_style)],
             [Paragraph("<b>Username:</b>", label_style), Paragraph(f"@{username}" if username else "yo'q", value_style)],
-            [Paragraph("<b>Telefon raqam:</b>", label_style), Paragraph(phone, value_style)],
+            [Paragraph("<b>Telefon raqam:</b>", label_style), Paragraph(_escape_html(phone), value_style)],
             [Paragraph("<b>Jami qonunbuzarliklar:</b>", label_style), Paragraph(f"{len(cases)} ta", value_style)],
             [Paragraph("<b>Hujjat shakllantirilgan sana:</b>", label_style), Paragraph(datetime.now().strftime("%d.%m.%Y %H:%M"), value_style)],
         ]
@@ -455,10 +460,10 @@ class ExportService:
             else:
                 group_display = f"{case.chat_title} (ID: {case.chat_id})"
             case_data = [
-                [Paragraph("<b>Sana:</b>", label_style), Paragraph(case.detected_at, value_style)],
-                [Paragraph("<b>Guruh:</b>", label_style), Paragraph(group_display, value_style)],
-                [Paragraph("<b>Kategoriya:</b>", label_style), Paragraph(case.display_violation, value_style)],
-                [Paragraph("<b>Tizim tahlili:</b>", label_style), Paragraph(case.reason, value_style)],
+                [Paragraph("<b>Sana:</b>", label_style), Paragraph(_escape_html(case.detected_at), value_style)],
+                [Paragraph("<b>Guruh:</b>", label_style), Paragraph(_escape_html(group_display), value_style)],
+                [Paragraph("<b>Kategoriya:</b>", label_style), Paragraph(_escape_html(case.display_violation), value_style)],
+                [Paragraph("<b>Tizim tahlili:</b>", label_style), Paragraph(_escape_html(case.reason), value_style)],
             ]
             t_case = Table(case_data, colWidths=[120, 390])
             t_case.setStyle(TableStyle([
@@ -479,6 +484,8 @@ class ExportService:
                 ("BOX", (0, 0), (-1, -1), 1, colors.HexColor("#E2E8F0")),
             ]))
             elements.append(msg_table)
+            terms = ", ".join(_forensic_terms(case.message_text)) or "Ajratib olinadigan so‘z topilmadi"
+            elements.append(Paragraph("<b>Ishlatilgan so‘zlar (matndan ajratilgan):</b> " + _escape_html(terms), text_style))
             elements.append(Spacer(1, 15))
             
             if idx < len(cases):
@@ -569,6 +576,8 @@ class ExportService:
                 doc.add_paragraph(f"Guruh: {case.chat_title} (ID: {case.chat_id})")
             doc.add_paragraph(f"Kategoriya: {case.display_violation}")
             doc.add_paragraph(f"Tizim tahlili: {case.reason}")
+            terms = ", ".join(_forensic_terms(case.message_text)) or "Ajratib olinadigan so‘z topilmadi"
+            doc.add_paragraph("Ishlatilgan so‘zlar (matndan ajratilgan): " + terms)
             
             doc.add_paragraph("Dalil xabar matni:")
             evidence_para = doc.add_paragraph()
