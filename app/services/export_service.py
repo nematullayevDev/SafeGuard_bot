@@ -502,7 +502,7 @@ class ExportService:
         elements.append(HRFlowable(width="100%", thickness=1, color=colors.grey))
         elements.append(Spacer(1, 10))
         
-        elements.append(Paragraph("<b>Huquqiy Eslatma:</b> <i>Ushbu bayonnoma SafeGuard Bot tizimi tomonidan qayd etilgan raqamli dalillar arxivi bo'lib, tergov va ekspertiza jarayonlarida rasmiy asos bo'lib xizmat qilishi mumkin.</i>", value_style))
+        elements.append(Paragraph("<b>Huquqiy Eslatma:</b> <i>Ushbu hujjat avtomatik qayd etilgan xabarlar arxivi va dastlabki tahlildir; u shaxs aybdorligini yoki jinoyat sodir etilganini mustaqil isbotlamaydi. Asl xabarlar vakolatli mutaxassis tomonidan tekshirilishi lozim.</i>", value_style))
         elements.append(Spacer(1, 35))
         
         sig_data = [
@@ -529,8 +529,8 @@ class ExportService:
         doc.add_paragraph("Sana: " + datetime.now().strftime("%d.%m.%Y %H:%M"))
         
         user_id = suspect_details.get("user_id")
-        full_name = suspect_details.get("full_name") or "Noma'lum"
-        username = suspect_details.get("username") or ""
+        full_name = _safe_identity_text(suspect_details.get("full_name") or "Noma'lum")
+        username = _safe_identity_text(suspect_details.get("username") or "")
         phone = suspect_details.get("phone") or "ulashilmagan"
         if not full_name.strip() or full_name == ".":
             full_name = f"Gumondor #{user_id}"
@@ -596,7 +596,7 @@ class ExportService:
                 doc.add_paragraph("-" * 40)
         
         doc.add_paragraph("-" * 80)
-        doc.add_paragraph("Huquqiy Eslatma: Ushbu bayonnoma SafeGuard Bot tizimi tomonidan qayd etilgan raqamli dalillar arxivi bo'lib, tergov va ekspertiza jarayonlarida rasmiy asos bo'lib xizmat qilishi mumkin.")
+        doc.add_paragraph("Huquqiy Eslatma: Ushbu hujjat avtomatik qayd etilgan xabarlar arxivi va dastlabki tahlildir; u shaxs aybdorligini yoki jinoyat sodir etilganini mustaqil isbotlamaydi. Asl xabarlar vakolatli mutaxassis tomonidan tekshirilishi lozim.")
         doc.add_paragraph("")
         doc.add_paragraph("Mas'ul ekspert: ________________________ (Imzo)")
         doc.add_paragraph("Departament boshlig'i: ________________________ (Imzo)")
