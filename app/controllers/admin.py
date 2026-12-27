@@ -232,7 +232,7 @@ def register(dp: Dispatcher, c: Container) -> None:
             await call.answer("Xatolik!", show_alert=True)
             return
 
-        cases = c.forensics.get_suspect_cases(user_id)
+        cases = c.forensics.get_suspect_cases(user_id, category)
         if not cases:
             await call.answer("Gumondor dalillari topilmadi!", show_alert=True)
             return
@@ -250,6 +250,16 @@ def register(dp: Dispatcher, c: Container) -> None:
             parse_mode="HTML",
             reply_markup=forensic_detail_kb(user_id, page, category),
         )
+        photo_path = next((case.photo_path for case in cases if case.photo_path and os.path.exists(case.photo_path)), None)
+        if photo_path:
+            try:
+                await bot.send_photo(
+                    call.from_user.id,
+                    FSInputFile(photo_path),
+                    caption=f"📷 Telegram profil rasmi — {suspect_details['full_name']}",
+                )
+            except Exception as photo_error:
+                logger.warning("Gumondor profil rasmini ko'rsatib bo'lmadi: %s", photo_error)
         await call.answer()
 
     async def forensic_export(call: CallbackQuery):
@@ -259,13 +269,14 @@ def register(dp: Dispatcher, c: Container) -> None:
         # forensic_pdf_{user_id} or forensic_docx_{user_id}
         parts = call.data.split("_")
         fmt = parts[1]  # pdf or docx
+        category = parts[3][1:] if len(parts) > 3 and parts[3].startswith('c') else 'all'
         try:
             user_id = int(parts[2])
         except (ValueError, IndexError):
             await call.answer("Xatolik!", show_alert=True)
             return
 
-        cases = c.forensics.get_suspect_cases(user_id)
+        cases = c.forensics.get_suspect_cases(user_id, category)
         if not cases:
             await call.answer("Dalillar topilmadi!", show_alert=True)
             return
